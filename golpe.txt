@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Boleto Seguro — Detector educativo de boleto falso</title>
+<meta name="description" content="Ferramenta educativa para analisar linha digitável de boletos (47 ou 48 dígitos), estimar banco, valor e vencimento, e apontar sinais comuns de fraude." />
+<style>
+:root{--bg:#0b0f14;--card:#121923;--muted:#7f8ea3;--text:#e9f0f8;--ok:#21c77c;--warn:#ffb020;--bad:#ff5d5d;--chip:#1d2836;--accent:#7aa2ff}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(180deg,#0b0f14,#0b1320);color:var(--text);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,'Helvetica Neue',Arial}
+header{padding:32px 16px 12px;display:flex;align-items:center;justify-content:center}
+.wrap{width:100%;max-width:980px;margin:0 auto;padding:0 16px}
+.brand{display:flex;gap:12px;align-items:center}
+.logo{width:44px;height:44px;border-radius:12px;background:radial-gradient(circle at 30% 30%,var(--accent),#4e6bd8 60%,#1c2b5e);box-shadow:0 6px 30px #112}
+.title h1{margin:0;font-size: clamp(1.4rem, 2.5vw, 1.9rem)}
+.title p{margin:4px 0 0;color:var(--muted);font-size:.95rem}
+
+
+main{padding:8px 0 60px}
+.card{background:var(--card);border:1px solid #1c2735;border-radius:20px;box-shadow:0 20px 50px rgba(0,0,0,.35);padding:18px}
+.grid{display:grid;gap:18px}
+@media(min-width:900px){.grid{grid-template-columns:1.15fr .85fr}}
+
+
+.input-row{display:flex;gap:12px;flex-wrap:wrap}
+input[type="text"]{flex:1;min-width:260px;padding:14px 14px;border-radius:14px;border:1px solid #223045;background:#0f1622;color:var(--text);font-size:1rem;outline:none}
+input[type="text"]::placeholder{color:#5d6c83}
+.btn{padding:14px 18px;background:#223a72;border:1px solid #2d4e99;color:#fff;border-radius:14px;cursor:pointer;font-weight:600}
+.btn:hover{filter:brightness(1.1)}
+.btn.ghost{background:#172333;border-color:#26344a}
+
+
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:var(--chip);border:1px solid #223045;color:#cfe0ff;padding:8px 12px;border-radius:999px;font-size:.88rem}
+.kv{display:grid;grid-template-columns:140px 1fr;gap:8px 14px}
+.kv div{padding:8px 0;border-bottom:1px dashed #223045}
+.kv .key{color:#9db2cc}
+.kv .val{font-weight:600}
+
+
+.bad{color:var(--bad)} .warn{color:var(--warn)} .ok{color:var(--ok)}
+
+
+.alerts{display:grid;gap:10px;margin-top:8px}
+.alert{padding:12px;border-radius:12px;border:1px solid #263347;background:#101826}
+.alert.bad{border-color:#522;box-shadow:inset 0 0 0 1px rgba(255,93,93,.08)}
+.alert.warn{border-color:#534416;box-shadow:inset 0 0 0 1px rgba(255,176,32,.06)}
+.alert.ok{border-color:#1f5b43;box-shadow:inset 0 0 0 1px rgba(33,199,124,.06)}
+
+
+.section h2{margin:0 0 10px;font-size:1.1rem;color:#cfe0ff}
+.section p, .section li{color:#a9bbd4}
+.section ul{margin:8px 0 0 20px}
+footer{color:#7b8ba3;text-align:center;margin:36px 0 0;font-size:.9rem}
+code.inline{background:#0e1626;border:1px solid #1f2a40;border-radius:8px;padding:2px 6px}
+</style>
+</head>
+<body>
+<header>
+<div class="wrap brand">
+<div class="logo" aria-hidden="true"></div>
+<div class="title">
+<h1>Boleto Seguro — Detector <em>educativo</em> de boleto falso</h1>
+<p>Analise a linha digitável (47 ou 48 dígitos), veja banco, valor e vencimento estimado e receba alertas de sinais comuns de fraude.</p>
+</div>
+</div>
+</header>
+
+
+<main class="wrap grid">
+<section class="card">
+<div class="section">
+<h2>1) Cole a linha digitável do boleto</h2>
+<div class="input-row">
+<input id="ld" type="text" inputmode="numeric" autocomplete="off" placeholder="Ex.: 34191.79001 01043.510047 91020.150008 7 12340000012345" />
+<button class="btn" id="analisar">Analisar</button>
+<button class="btn ghost" id="limpar">Limpar</button>
+</div>
+<div class="chips" style="margin-top:10px">
+<span class="chip">Aceita 47 dígitos (bancários)</span>
+<span class="chip">Aceita 48 dígitos (arrecadação/convênios)</span>
+<span class="chip">100% local – nada é enviado para servidores</span>
+</div>
+</div>
+
+
+<div class="section" style="margin-top:18px">
+<h2>Resultado</h2>
+<div class="kv">
+<div class="key">Tipo</div><div class="val" id="tipo">—</div>
+<div class="key">Banco/Emissor</div><div class="val" id="banco">—</div>
+<div class="key">Moeda</div><div class="val" id="moeda">—</div>
+<div class="key">Valor</div><div class="val" id="valor">—</div>
+<div class="key">Vencimento</div><div class="val" id="venc">—</div>
+<div class="key">Código de barras</div><div class="val" id="barcode">—</div>
+</div>
+
+
+<div class="section" style="margin-top:18px">
+<h2>Alertas</h2>
+<div id="alerts" class="alerts">
+<div class="alert warn">Cole a linha digitável para analisar.</div>
+</div>
+</div>
+</div>
+</section>
+
+
+<aside class="card section">
+<h2>2) Checklist anti-golpe (faça antes de pagar)</h2>
+<ul>
+<li><strong>Confirme o beneficiário</strong> no app do banco antes de concluir (nome/CNPJ deve ser da empresa correta).</li>
+<li><strong>Compare o valor</strong> no app com o da fatura. Divergência é alerta.</li>
+</html>
